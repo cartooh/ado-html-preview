@@ -13,7 +13,7 @@
 (function (root) {
   'use strict';
 
-  const ALERT_TYPES = { NOTE: '附註', TIP: '提示', IMPORTANT: '重要', WARNING: '警告', CAUTION: '注意' };
+  const ALERT_TYPES = { NOTE: '注記', TIP: 'ヒント', IMPORTANT: '重要', WARNING: '警告', CAUTION: '注意' };
 
   const escapeHtml = (s) => String(s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -142,7 +142,7 @@
 
   function frontMatterHtml(meta) {
     const rows = meta.map(([k, v]) => `<tr><th scope="row">${escapeHtml(k)}</th><td>${escapeHtml(v)}</td></tr>`).join('');
-    return `<details class="md-frontmatter"><summary>文件資訊</summary><table>${rows}</table></details>\n`;
+    return `<details class="md-frontmatter"><summary>文書情報</summary><table>${rows}</table></details>\n`;
   }
 
   function tocHtml(toc, className) {
@@ -170,7 +170,7 @@
 
   function createMarked(state) {
     const marked = root.marked;
-    if (!marked) throw new Error('marked 尚未載入');
+    if (!marked) throw new Error('marked が読み込まれていません');
     const hljs = root.hljs;
     const slug = makeSlugger();
 
@@ -182,7 +182,7 @@
         // toc[].text 維持「可直接放進 HTML 的字串」（已轉義），tocHtml 與外部呼叫端都直接使用
         state.toc.push({ level: depth, id, text: escapeHtml(plain) });
         if (!state.title && depth === 1) state.title = plain;
-        return `<h${depth} id="${id}"><a class="md-anchor" href="#${id}" aria-label="連結到此段落">#</a>${text}</h${depth}>\n`;
+        return `<h${depth} id="${id}"><a class="md-anchor" href="#${id}" aria-label="この段落へのリンク">#</a>${text}</h${depth}>\n`;
       },
       code({ text, lang }) {
         const language = (lang || '').trim().split(/\s+/)[0].toLowerCase();
@@ -198,7 +198,7 @@
         }
         if (body == null) body = escapeHtml(text);
         const label = language ? `<span class="md-code-lang">${escapeHtml(language)}</span>` : '<span class="md-code-lang"></span>';
-        return `<div class="md-code"><div class="md-code-head">${label}<button type="button" class="md-copy" data-label="複製" data-done="已複製" aria-label="複製" title="複製"></button></div>` +
+        return `<div class="md-code"><div class="md-code-head">${label}<button type="button" class="md-copy" data-label="コピー" data-done="コピーしました" aria-label="コピー" title="コピー"></button></div>` +
           `<pre><code class="hljs${language ? ` language-${escapeHtml(language)}` : ''}">${body}</code></pre></div>\n`;
       },
       blockquote({ tokens }) {

@@ -171,7 +171,7 @@ assert(htmlLight.includes('colspan="4"') && !htmlLight.includes('rowspan="2"'), 
 assert(htmlLight.includes('&lt;esc&gt;') && !htmlLight.includes('<esc>'), '儲存格文字已 HTML 轉義');
 assert(htmlLight.includes('role="tab"') && htmlLight.includes('role="tabpanel"'), '工作表頁籤具有無障礙角色');
 assert(htmlLight.includes('position:sticky;top:26px') && htmlLight.includes('position:sticky;left:48px'), '凍結窗格以 sticky 位移呈現');
-assert(htmlLight.includes('3 個工作表') && htmlLight.includes('data-theme="light"'), '頂欄統計與淺色初始主題');
+assert(htmlLight.includes('3 個のワークシート') && htmlLight.includes('data-theme="light"'), '頂欄統計與淺色初始主題');
 {
   console.log('== 凍結窗格與版面 ==');
   const sec = htmlLight.split('<section class="xs-sheet"')[3] || '';

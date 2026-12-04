@@ -34,14 +34,14 @@ test: ## 執行測試套件（xlsx-core 解析/渲染＋docx-core / pptx-core �
 	$(NODE) scripts/test-md-core.mjs
 
 lint: ## 語法與靜態檢查（node --check、bash -n、JSON、appDesc 長度）
-	@for f in content.js background.js preview.js md-core.js md-shell.js md-theme.js xlsx-core.js docx-core.js docx-runtime.js pptx-core.js pptx-runtime.js scripts/build-userscript.mjs scripts/build-docx-runtime.mjs scripts/build-pptx-runtime.mjs scripts/test-xlsx-core.mjs scripts/test-docx-core.mjs scripts/test-pptx-core.mjs scripts/test-md-core.mjs; do \
+	@for f in content.js background.js preview.js video.js md-core.js md-shell.js md-theme.js xlsx-core.js docx-core.js docx-runtime.js pptx-core.js pptx-runtime.js scripts/build-userscript.mjs scripts/build-docx-runtime.mjs scripts/build-pptx-runtime.mjs scripts/test-xlsx-core.mjs scripts/test-docx-core.mjs scripts/test-pptx-core.mjs scripts/test-md-core.mjs; do \
 		echo "node --check $$f"; \
 		$(NODE) --check "$$f" || exit 1; \
 	done
 	@echo "bash -n scripts/package.sh"
 	@bash -n scripts/package.sh
-	@$(JQ) empty manifest.json _locales/en/messages.json _locales/zh_TW/messages.json
-	@$(NODE) -e 'const fs=require("fs");let bad=0;for(const l of ["en","zh_TW"]){const m=JSON.parse(fs.readFileSync("_locales/"+l+"/messages.json","utf8"));const d=(m.appDesc&&m.appDesc.message)||"";if(d.length>132){console.error(l+" appDesc "+d.length+" 字元 > 132");bad=1;}else{console.log(l+" appDesc: "+d.length+"/132 字元");}}process.exit(bad);'
+	@$(JQ) empty manifest.json _locales/en/messages.json _locales/zh_TW/messages.json _locales/ja/messages.json
+	@$(NODE) -e 'const fs=require("fs");let bad=0;for(const l of ["en","zh_TW","ja"]){const m=JSON.parse(fs.readFileSync("_locales/"+l+"/messages.json","utf8"));const d=(m.appDesc&&m.appDesc.message)||"";if(d.length>132){console.error(l+" appDesc "+d.length+" 字元 > 132");bad=1;}else{console.log(l+" appDesc: "+d.length+"/132 字元");}}process.exit(bad);'
 
 fmt: ## 套用程式碼格式化（未配置 formatter，目前僅提示）
 	@echo "此專案未配置 formatter（無 package.json / linters）；如需格式化請先引入工具。"

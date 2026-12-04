@@ -31,11 +31,15 @@
 //      以 octetStream 取回原始位元組，經 pptx-core.js（AdoPptx）產出「自帶渲染器」的高保真預覽文件——
 //      @aiden0z/pptx-renderer 只在 sandbox 文件內執行（原始碼字串來自 pptx-runtime.js），
 //      投影片依原稿還原圖形、文字、圖片、表格、圖表與 SmartArt；配色採紙張語意（跟著檔案）。
+//   MP4 影片（.mp4）：
+//   1. MP4 プレビュー (インライン)：在自製 Preview 頁籤放 <video>，src 直接指向 Git Items API 的 https 網址（串流播放）；
+//      dev.azure.com 的 CSP 是 media-src http: https:，blob: 會被擋（見「MP4」段落）。
+//   2. MP4 プレビュー (全画面)：開擴充功能的 video.html，抓完整份檔案以 postMessage 交過去包成 blob 播放（一定可以跳轉）。
 //
 // 工作項目附件（Boards）：附件預覽對話框遇到 .html / .htm / .md / .markdown 附件時，直接在對話框內顯示渲染後的內容
 //   （ADO 原本只顯示原始碼），標題列可切回原始碼（見「工作項目附件」段落）。
 //
-// 開啟支援的檔案（.html / .htm / .md / .markdown / .pdf / .xlsx / .docx / .pptx）時，內嵌預覽會自動啟用、不必按按鈕（見 maybeAutoPreview）；
+// 開啟支援的檔案（.html / .htm / .md / .markdown / .pdf / .xlsx / .docx / .pptx / .mp4）時，內嵌預覽會自動啟用、不必按按鈕（見 maybeAutoPreview）；
 // 兩顆按鈕保留，用來重開預覽或改用全螢幕。
 // 預覽內點擊指向 repo 文件的連結會「就地換頁」（不開新分頁），瀏覽器上一頁 / 前進逐頁可用，像真的在逛網站；
 // 每份文件左上角另有「← 上一頁」小圓鈕（見「就地換頁」段落）。
@@ -46,40 +50,45 @@
   const ATT_FRAME_ATTR = 'data-ado-att-preview'; // 工作項目附件預覽的 iframe（與 repo 檔的內嵌預覽分開管理）
   const LABELS = {
     html: {
-      inline: '完整預覽 (內嵌)', inlineTitle: '在目前的預覽區塊以啟用 JavaScript 的方式顯示完整網頁',
-      window: '完整預覽 (全螢幕)', windowTitle: '在新視窗以啟用 JavaScript 的方式全螢幕預覽此 HTML',
-      windowSuffix: '完整預覽',
+      inline: 'フルプレビュー (インライン)', inlineTitle: 'JavaScript を有効にして、現在のプレビュー領域に Web ページ全体を表示します',
+      window: 'フルプレビュー (全画面)', windowTitle: 'JavaScript を有効にして、この HTML を新しいウィンドウで全画面プレビューします',
+      windowSuffix: 'フルプレビュー',
     },
     md: {
-      inline: 'Markdown 預覽 (內嵌)', inlineTitle: '在目前的預覽區塊以更易讀的排版顯示此 Markdown（支援深淺色、目錄、mermaid）',
-      window: 'Markdown 預覽 (全螢幕)', windowTitle: '在新視窗以更易讀的排版全螢幕預覽此 Markdown',
-      windowSuffix: 'Markdown 預覽',
+      inline: 'Markdown プレビュー (インライン)', inlineTitle: '現在のプレビュー領域に、この Markdown を読みやすいレイアウトで表示します（ダーク／ライト、目次、mermaid 対応）',
+      window: 'Markdown プレビュー (全画面)', windowTitle: 'この Markdown を読みやすいレイアウトで、新しいウィンドウに全画面プレビューします',
+      windowSuffix: 'Markdown プレビュー',
     },
     pdf: {
-      inline: 'PDF 預覽 (內嵌)', inlineTitle: '在 Preview 頁籤用 Chrome 內建的 PDF 檢視器顯示此 PDF',
-      window: 'PDF 預覽 (全螢幕)', windowTitle: '在新視窗用 Chrome 內建的 PDF 檢視器全螢幕預覽此 PDF',
-      windowSuffix: 'PDF 預覽',
+      inline: 'PDF プレビュー (インライン)', inlineTitle: 'Preview タブで、Chrome 内蔵の PDF ビューアーを使ってこの PDF を表示します',
+      window: 'PDF プレビュー (全画面)', windowTitle: 'Chrome 内蔵の PDF ビューアーを使って、この PDF を新しいウィンドウで全画面プレビューします',
+      windowSuffix: 'PDF プレビュー',
     },
     xlsx: {
-      inline: 'Excel 預覽 (內嵌)', inlineTitle: '在 Preview 頁籤以主題化的唯讀表格顯示此 Excel 工作簿',
-      window: 'Excel 預覽 (全螢幕)', windowTitle: '在新視窗以主題化的唯讀表格全螢幕預覽此 Excel 工作簿',
-      windowSuffix: 'Excel 預覽',
+      inline: 'Excel プレビュー (インライン)', inlineTitle: 'Preview タブで、この Excel ブックをテーマ付きの読み取り専用テーブルとして表示します',
+      window: 'Excel プレビュー (全画面)', windowTitle: 'この Excel ブックをテーマ付きの読み取り専用テーブルとして、新しいウィンドウで全画面プレビューします',
+      windowSuffix: 'Excel プレビュー',
     },
     docx: {
-      inline: 'Word 預覽 (內嵌)', inlineTitle: '在 Preview 頁籤以高保真版面顯示此 Word 文件',
-      window: 'Word 預覽 (全螢幕)', windowTitle: '在新視窗以高保真版面全螢幕預覽此 Word 文件',
-      windowSuffix: 'Word 預覽',
+      inline: 'Word プレビュー (インライン)', inlineTitle: 'Preview タブで、この Word 文書を忠実なレイアウトで表示します',
+      window: 'Word プレビュー (全画面)', windowTitle: 'この Word 文書を忠実なレイアウトで、新しいウィンドウに全画面プレビューします',
+      windowSuffix: 'Word プレビュー',
     },
     pptx: {
-      inline: 'PowerPoint 預覽 (內嵌)', inlineTitle: '在 Preview 頁籤以高保真版面顯示此 PowerPoint 簡報',
-      window: 'PowerPoint 預覽 (全螢幕)', windowTitle: '在新視窗以高保真版面全螢幕預覽此 PowerPoint 簡報',
-      windowSuffix: 'PowerPoint 預覽',
+      inline: 'PowerPoint プレビュー (インライン)', inlineTitle: 'Preview タブで、この PowerPoint プレゼンテーションを忠実なレイアウトで表示します',
+      window: 'PowerPoint プレビュー (全画面)', windowTitle: 'この PowerPoint プレゼンテーションを忠実なレイアウトで、新しいウィンドウに全画面プレビューします',
+      windowSuffix: 'PowerPoint プレビュー',
+    },
+    mp4: {
+      inline: 'MP4 プレビュー (インライン)', inlineTitle: 'Preview タブで、この MP4 動画を Chrome の動画プレーヤーで再生します',
+      window: 'MP4 プレビュー (全画面)', windowTitle: 'この MP4 動画を新しいウィンドウで再生します（全体をダウンロードしてから再生するため、シークも確実に使えます）',
+      windowSuffix: 'MP4 プレビュー',
     },
   };
   const MERMAID_URL = chrome.runtime.getURL('vendor/mermaid.min.js');
 
-  // 檔案類型：HTML（.html / .htm）、Markdown（.md / .markdown）、PDF（.pdf）、Excel（.xlsx）、Word（.docx）與 PowerPoint（.pptx）；其他檔案不支援預覽
-  const kindOf = (path) => (/\.html?$/i.test(path) ? 'html' : /\.(md|markdown)$/i.test(path) ? 'md' : /\.pdf$/i.test(path) ? 'pdf' : /\.xlsx$/i.test(path) ? 'xlsx' : /\.docx$/i.test(path) ? 'docx' : /\.pptx$/i.test(path) ? 'pptx' : null);
+  // 檔案類型：HTML（.html / .htm）、Markdown（.md / .markdown）、PDF（.pdf）、Excel（.xlsx）、Word（.docx）、PowerPoint（.pptx）與 MP4 影片（.mp4）；其他檔案不支援預覽
+  const kindOf = (path) => (/\.html?$/i.test(path) ? 'html' : /\.(md|markdown)$/i.test(path) ? 'md' : /\.pdf$/i.test(path) ? 'pdf' : /\.xlsx$/i.test(path) ? 'xlsx' : /\.docx$/i.test(path) ? 'docx' : /\.pptx$/i.test(path) ? 'pptx' : /\.mp4$/i.test(path) ? 'mp4' : null);
 
   function parseLocation() {
     // 兩種網址：
@@ -155,6 +164,51 @@
   }
 
   const pdfBlobUrl = (blob) => URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+
+  // ---------- MP4 ----------
+  // MP4（.mp4）交給 Chrome 原生的 <video> 播放器，不組 HTML 文件、不引入任何函式庫。
+  //   - 內嵌：**不能用 blob:**——dev.azure.com 的 CSP 是 `media-src http: https:`（沒有 blob: / data:），
+  //     <video src="blob:…"> 會被擋；把 iframe 導去 video/mp4 的 blob: URL 也一樣（blob 文件繼承 CSP，媒體文件載不起來）。
+  //     改把 Git Items API 的 https 網址（$format=octetStream）直接當 <video> 的 src：同源請求、自動帶 cookie，
+  //     邊下載邊播放，大檔也不必整份載進記憶體。Content-Type 是 application/octet-stream 不影響（媒體管線自己判斷格式）。
+  //     伺服器不支援 Range 時無法跳轉（seekable 只有 0），這時在播放器上方提示改用全螢幕。
+  //   - 全螢幕：開擴充功能自己的 video.html（web_accessible_resources），不受 ADO 的 CSP 限制；
+  //     content script 以 octetStream 抓回整份檔案，postMessage（transfer ArrayBuffer）交給它包成 blob 播放，
+  //     所以一定能跳轉。不走 chrome.storage.session（10 MB 配額放不下影片）。
+  //   - 安全：<video> 只會把內容當媒體解碼，不是可執行的文件；video.html 只接受 dev.azure.com 送來的資料。
+  const videoUrl = (info) => rawUrl(info, 'octetStream');
+
+  function createVideoView(info) {
+    const box = document.createElement('div');
+    box.setAttribute(FRAME_ATTR, '1');
+    box.style.cssText = 'width:100%;height:80vh;background:#000;display:block;position:relative;overflow:hidden';
+    const v = document.createElement('video');
+    v.controls = true;
+    v.preload = 'metadata';
+    v.playsInline = true;
+    v.style.cssText = 'width:100%;height:100%;display:block;object-fit:contain;background:#000';
+    const note = document.createElement('div');
+    note.style.cssText = 'position:absolute;top:8px;left:8px;right:8px;padding:6px 10px;border-radius:4px;' +
+      'background:rgba(0,0,0,.72);color:#fff;font:13px/1.5 "Segoe UI",system-ui,sans-serif;display:none;pointer-events:none';
+    const show = (text) => { note.textContent = text; note.style.display = 'block'; };
+    v.addEventListener('loadedmetadata', () => {
+      const d = v.duration;
+      const end = v.seekable.length ? v.seekable.end(v.seekable.length - 1) : 0;
+      if (isFinite(d) && d > 1 && end < d - 0.5) {
+        show('このサーバー応答では再生位置を移動（シーク）できません。シークするには「MP4 プレビュー (全画面)」を使ってください。');
+        setTimeout(() => { note.style.display = 'none'; }, 8000);
+      }
+    });
+    v.addEventListener('error', () => {
+      const code = v.error?.code;
+      show(code === 4
+        ? 'この動画を再生できません：ブラウザーが対応していない形式・コーデックか、ファイルを取得できませんでした。'
+        : `この動画を再生できません（エラーコード ${code ?? '不明'}）。`);
+    });
+    v.src = videoUrl(info);
+    box.append(v, note);
+    return box;
+  }
 
   // xlsx（.xlsx）：經 xlsx-core.js 的 AdoXlsx 產出主題化的唯讀預覽文件（HTML）。
   // 與 Markdown 一樣是完整 HTML 文件：內嵌用 sandbox iframe、全螢幕走 sandbox 頁，兩者共用同一份輸出。
@@ -454,7 +508,7 @@ if(cfg.hash){
 if(cfg.nav>0){
   var b=document.createElement('button');
   b.type='button';
-  b.title='上一頁（回到上一份文件）';
+  b.title='戻る（前の文書に戻ります）';
   b.textContent='←';
   b.setAttribute('style','position:fixed;top:10px;left:10px;z-index:2147483647;width:30px;height:30px;padding:0;border-radius:50%;border:1px solid rgba(0,0,0,.2);background:rgba(255,255,255,.85);color:#333;font:16px/1 system-ui,sans-serif;cursor:pointer;opacity:.45;box-shadow:0 1px 4px rgba(0,0,0,.2)');
   b.addEventListener('mouseenter',function(){b.style.opacity='1';});
@@ -513,7 +567,7 @@ window.addEventListener('message',function(ev){
   if(ev.source!==window.parent||!d||d.type!=='ado-asset-response')return;
   var list=waiting.get(d.ref)||[];waiting.delete(d.ref);
   var v=typeof d.value==='string'?d.value:null;
-  if(!v)console.warn('[Azure DevOps HTML Preview] 無法載入圖片 '+d.ref+'：'+(d.error||'unknown'));
+  if(!v)console.warn('[Azure DevOps HTML Preview] 画像を読み込めません '+d.ref+'：'+(d.error||'unknown'));
   cache.set(d.ref,v);
   list.forEach(function(img){apply(img,d.ref,v);});
 });
@@ -671,7 +725,7 @@ scan(document.documentElement);
   function errorDocument(info, nonce, nav, message) {
     const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
     const html = '<!DOCTYPE html><html><body style="font:14px/1.8 system-ui,sans-serif;color:#444;padding:24px">' +
-      `<h3 style="margin:0 0 8px;font-size:16px">無法載入 ${esc(info.path)}</h3><p style="margin:0">${esc(message)}</p></body></html>`;
+      `<h3 style="margin:0 0 8px;font-size:16px">${esc(info.path)} を読み込めません</h3><p style="margin:0">${esc(message)}</p></body></html>`;
     return injectBeforeBodyEnd(html, linkFixScript(info, nonce, nav, ''));
   }
 
@@ -691,10 +745,10 @@ scan(document.documentElement);
     const tab = document.querySelector('.bolt-tabbar #__bolt-tab-preview')
       || [...document.querySelectorAll('.bolt-tabbar [role="tab"]')]
         .find((t) => /^preview$/i.test(t.textContent.trim()));
-    if (!tab) throw new Error('找不到 Preview 頁籤');
+    if (!tab) throw new Error('Preview タブが見つかりません');
     tab.click();
     for (let i = 0; i < 40 && !(frame = find()); i++) await sleep(100);
-    if (!frame) throw new Error('Preview 區塊尚未出現，請再試一次');
+    if (!frame) throw new Error('Preview 領域がまだ表示されていません。もう一度お試しください');
     return frame;
   }
 
@@ -737,6 +791,7 @@ scan(document.documentElement);
     const show = !!active.docTabActive;
     if (active.old?.isConnected) active.old.style.display = show ? 'none' : active.oldDisplay;
     active.frame.style.display = show ? 'block' : 'none';
+    if (!show) active.frame.querySelector?.('video')?.pause(); // 切到其他頁籤時 MP4 不要在背景繼續播
     active.docTab.classList.toggle('selected', show);
     active.docTab.setAttribute('aria-selected', show ? 'true' : 'false');
     active.docTab.tabIndex = show ? 0 : -1;
@@ -768,16 +823,18 @@ scan(document.documentElement);
       if (pane) return pane;
       await sleep(100);
     }
-    throw new Error('找不到檔案內容區塊（.bolt-tabbar ~ .page-content），請回報此檔案頁的 DOM');
+    throw new Error('ファイル内容の領域（.bolt-tabbar ~ .page-content）が見つかりません。このファイルページの DOM を報告してください');
   }
 
   // 內嵌預覽（PDF / xlsx / docx / pptx 共用）：PDF 交給 Chrome 內建檢視器，xlsx / docx / pptx 交給各自的唯讀預覽文件
   async function renderDocInline(info) {
     const isPdf = info.kind === 'pdf';
+    const isVideo = info.kind === 'mp4';
     const gen = ++renderGen;
     clearInlinePreview();
     const [built, pane] = await Promise.all([
-      isPdf ? fetchBinary(info) : buildDocument(info, getNonce()),
+      // MP4 不先下載：<video> 直接串流 Items API 的網址（見「MP4」段落）
+      isVideo ? null : isPdf ? fetchBinary(info) : buildDocument(info, getNonce()),
       waitForDocPane(),
     ]);
     // 等待期間有更新的一次 render、或使用者已切到別的檔案 / 分支：這次的結果作廢
@@ -786,12 +843,22 @@ scan(document.documentElement);
     clearInlinePreview(); // 這次是最新的；若仍有舊預覽（例如同一檔案重按），先清掉
 
     const tab = ensureDocPreviewTab();
-    if (!tab) throw new Error('找不到頁籤列，無法建立 Preview 頁籤');
+    if (!tab) throw new Error('タブバーが見つからないため、Preview タブを作成できません');
 
+    navInfos = [info];
+    if (isVideo) {
+      // MP4：不是 iframe，而是直接放在頁面上的 <video>（外包一層 div），顯示 / 隱藏與 PDF 共用自製 Preview 頁籤
+      const box = createVideoView(info);
+      navUrls = [];
+      pane.insertAdjacentElement('afterend', box);
+      active = { key: previewKey(info), frame: box, old: pane, oldDisplay: pane.style.display, info, docTab: tab, docTabActive: true };
+      syncDocView();
+      fitFrame();
+      return;
+    }
     const f = document.createElement('iframe');
     f.setAttribute(FRAME_ATTR, '1');
     f.style.cssText = 'width:100%;height:80vh;border:0;background:#fff;display:block';
-    navInfos = [info];
     if (isPdf) {
       // PDF 由 Chrome 內建檢視器算繪，刻意不加 sandbox：實測 sandbox（無 allow-same-origin）會讓
       // 內建檢視器載不起來（見「PDF」段落）；PDF 不是可執行的文件，沒有網頁腳本的疑慮
@@ -916,7 +983,7 @@ scan(document.documentElement);
     const info = parseLocation();
     if (!info) return;
     // PDF / xlsx / docx / pptx 不共用這條路徑：ADO 的這些檔案頁沒有 Preview 頁籤，預覽掛自製的 Preview 頁籤（見 renderDocInline）
-    if (info.kind === 'pdf' || info.kind === 'xlsx' || info.kind === 'docx' || info.kind === 'pptx') return renderDocInline(info);
+    if (info.kind === 'pdf' || info.kind === 'xlsx' || info.kind === 'docx' || info.kind === 'pptx' || info.kind === 'mp4') return renderDocInline(info);
     const gen = ++renderGen;
     clearInlinePreview();
     // srcdoc 會繼承 dev.azure.com 的 CSP（script-src 'nonce-…' 'strict-dynamic'），
@@ -996,7 +1063,8 @@ scan(document.documentElement);
   // 讓內嵌 iframe 填滿頁籤列以下的視窗高度，網頁在 iframe 內自行捲動
   // （不用內容高度撐開：vh 單位的版面會跟著 iframe 一起長，形成無限迴圈）
   function fitFrame() {
-    const f = document.querySelector(`iframe[${FRAME_ATTR}]`);
+    // 內嵌預覽通常是 iframe；MP4 是包著 <video> 的 div，所以不限定 iframe
+    const f = document.querySelector(`[${FRAME_ATTR}]`);
     if (!f) return;
     const top = f.getBoundingClientRect().top;
     f.style.height = `${Math.max(400, Math.floor(window.innerHeight - top - 16))}px`;
@@ -1031,7 +1099,7 @@ scan(document.documentElement);
     if (key === autoKey || (active && active.key === key)) { autoKey = key; return; }
     autoKey = key;
     renderInline()
-      .catch((e) => console.warn('[Azure DevOps HTML Preview] 自動預覽失敗：', e));
+      .catch((e) => console.warn('[Azure DevOps HTML Preview] 自動プレビューに失敗しました：', e));
   }
 
   // ---------- 2. 全螢幕（新視窗） ----------
@@ -1041,6 +1109,8 @@ scan(document.documentElement);
     // PDF 不走 background 的 sandbox 頁：PDF 不是 HTML 文件，而且整份 PDF 要放進 chrome.storage.session
     // 會撞上 10 MB 配額。改開一個 popup 視窗直接導去 PDF 的 blob: URL（見 openPdfWindow）。
     if (info.kind === 'pdf') return openPdfWindow(info);
+    // MP4 同理（影片常超過 10 MB）：開擴充功能的 video.html，抓完整份檔案以 postMessage 交過去（見 openVideoWindow）
+    if (info.kind === 'mp4') return openVideoWindow(info);
     // 全螢幕模式跑在擴充功能的 sandbox 頁（非 srcdoc），#錨點本來就正常；
     // 仍注入連結修正腳本，讓相對路徑連結能開到對應的 Azure DevOps 檔案。sandbox CSP 允許 inline script，nonce 給空字串即可。
     const built = await buildDocument(info, '', { totalBytes: ASSET_TOTAL_BYTES });
@@ -1050,10 +1120,10 @@ scan(document.documentElement);
     // 所以用與 background 寫入時相同的物件來量，而不是只量 HTML 字串
     const size = byteSize(JSON.stringify({ html, title, info }));
     if (size > PAYLOAD_MAX_BYTES) {
-      throw new Error(`預覽內容 ${(size / 1024 / 1024).toFixed(1)} MB 超過全螢幕模式的暫存上限（10 MB），請改用內嵌預覽`);
+      throw new Error(`プレビュー内容 ${(size / 1024 / 1024).toFixed(1)} MB が全画面モードの一時保存上限（10 MB）を超えています。インラインプレビューを使ってください`);
     }
     const reply = await chrome.runtime.sendMessage({ type: 'open-preview', html, title, info });
-    if (!reply?.ok) throw new Error(reply?.error || '無法開啟預覽視窗');
+    if (!reply?.ok) throw new Error(reply?.error || 'プレビューウィンドウを開けません');
   }
 
   // PDF 的全螢幕：popup 視窗直接交給 Chrome 內建的 PDF 檢視器，與內嵌模式共用同一套抓檔邏輯（見「PDF」段落）
@@ -1062,7 +1132,7 @@ scan(document.documentElement);
     // 明確給 left / top / width / height（沿用來源視窗的位置與大小）：macOS 上依賴預設尺寸的 popup 可能變成 1×33px。
     const w = window.open('', '_blank',
       `popup=1,left=${window.screenX},top=${window.screenY},width=${window.outerWidth},height=${window.outerHeight}`);
-    if (!w) throw new Error('瀏覽器攔截了彈出視窗，請允許 dev.azure.com 的彈出式視窗');
+    if (!w) throw new Error('ブラウザーがポップアップをブロックしました。dev.azure.com のポップアップを許可してください');
     w.opener = null; // PDF 檢視器不需要回連這個分頁
     try {
       // blob URL 由這個 ADO 分頁建立（建立者存活，popup 才載得動）；導覽後顯示的就是 PDF 檢視器
@@ -1070,6 +1140,38 @@ scan(document.documentElement);
       w.focus();
     } catch (e) {
       w.close(); // 抓檔失敗就不要留下一個空白視窗
+      throw e;
+    }
+  }
+
+  // MP4 的全螢幕：擴充功能自己的 video.html（不受 dev.azure.com 的 CSP 限制，可以播 blob:）。
+  // 視窗同樣要在使用者手勢的同步階段開啟；video.html 載入後送 ado-video-ready，
+  // 這邊等「檔案抓完」與「ready」都到齊再把 ArrayBuffer 轉移（transfer）過去，大檔也不複製。
+  async function openVideoWindow(info) {
+    const extOrigin = new URL(chrome.runtime.getURL('')).origin;
+    const w = window.open(chrome.runtime.getURL('video.html'), '_blank',
+      `popup=1,left=${window.screenX},top=${window.screenY},width=${window.outerWidth},height=${window.outerHeight}`);
+    if (!w) throw new Error('ブラウザーがポップアップをブロックしました。dev.azure.com のポップアップを許可してください');
+    let onMsg;
+    const ready = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => { window.removeEventListener('message', onMsg); reject(new Error('動画ウィンドウが応答しません')); }, 30000);
+      onMsg = (ev) => {
+        if (ev.source !== w || ev.origin !== extOrigin || ev.data?.type !== 'ado-video-ready') return;
+        clearTimeout(timer);
+        window.removeEventListener('message', onMsg);
+        resolve();
+      };
+      window.addEventListener('message', onMsg);
+    });
+    try {
+      const [blob] = await Promise.all([fetchBinary(info), ready]);
+      const buffer = await blob.arrayBuffer();
+      const name = info.path.split('/').pop();
+      w.postMessage({ type: 'ado-video-data', buffer, mime: 'video/mp4', name,
+        title: `${name} – ${LABELS.mp4.windowSuffix}` }, extOrigin, [buffer]);
+      w.focus();
+    } catch (e) {
+      if (!w.closed) w.close(); // 抓檔失敗就不要留下一個空白視窗
       throw e;
     }
   }
@@ -1165,7 +1267,7 @@ scan(document.documentElement);
   // 組好的文件才會與 key 的指紋一致——抓檔期間使用者切到另一份同名附件也不會張冠李戴
   async function attachmentSource(id, name, shown) {
     const rels = (await attachmentRelations(id)).filter((x) => x.attributes?.name === name);
-    if (!rels.length) throw new Error('找不到附件（可能尚未儲存工作項目）');
+    if (!rels.length) throw new Error('添付ファイルが見つかりません（作業項目がまだ保存されていない可能性があります）');
     if (rels.length === 1) return fetchAttachmentText(rels[0].url, name);
     const texts = await Promise.all(rels.map((x) => fetchAttachmentText(x.url, name)));
     const target = shown != null ? shown.replace(/\r\n?/g, '\n') : null;
@@ -1285,10 +1387,10 @@ document.addEventListener('keydown',function(e){
     const frameDisplay = preview ? 'block' : 'none';
     if (att.frame.style.display !== frameDisplay) att.frame.style.display = frameDisplay;
     const text = att.toggle?.querySelector('.bolt-button-text');
-    const label = preview ? '原始碼' : (att.kind === 'md' ? 'Markdown 預覽' : '完整預覽');
+    const label = preview ? 'ソースコード' : (att.kind === 'md' ? 'Markdown プレビュー' : 'フルプレビュー');
     if (text && text.textContent !== label) {
       text.textContent = label;
-      att.toggle.title = preview ? '改看 Azure DevOps 原本的原始碼檢視' : '以啟用 JavaScript 的 sandbox 顯示渲染後的內容';
+      att.toggle.title = preview ? 'Azure DevOps 本来のソースコード表示に切り替えます' : 'JavaScript を有効にした sandbox でレンダリング結果を表示します';
       att.toggle.querySelector('.fabric-icon').className = `left-icon flex-noshrink fabric-icon medium ${preview ? 'ms-Icon--Code' : 'ms-Icon--View'}`;
     }
   }
@@ -1357,7 +1459,7 @@ document.addEventListener('keydown',function(e){
         () => reconcileAttachmentPreview(),
         (e) => {
           attFailed.add(base);
-          console.warn('[Azure DevOps HTML Preview] 附件預覽失敗：', e);
+          console.warn('[Azure DevOps HTML Preview] 添付ファイルのプレビューに失敗しました：', e);
           reconcileAttachmentPreview();
         },
       );
@@ -1379,7 +1481,7 @@ document.addEventListener('keydown',function(e){
         attDocs.set(key, docBlobUrl(buildAttachmentDocument(kind, name, source, getNonce())));
       } catch (e) {
         attFailed.add(key);
-        console.warn('[Azure DevOps HTML Preview] 附件預覽失敗：', e);
+        console.warn('[Azure DevOps HTML Preview] 添付ファイルのプレビューに失敗しました：', e);
       } finally {
         attPending.delete(key);
       }
@@ -1404,15 +1506,15 @@ document.addEventListener('keydown',function(e){
       'color:#fff;cursor:pointer;font-size:13px;line-height:1.4;white-space:nowrap';
     btn.addEventListener('click', async () => {
       btn.disabled = true;
-      btn.textContent = '載入中…';
+      btn.textContent = '読み込み中…';
       try {
         await action();
         btn.textContent = label;
       } catch (e) {
         const msg = /Extension context invalidated/i.test(e.message)
-          ? '擴充功能已更新，請重新整理頁面'
+          ? '拡張機能が更新されました。ページを再読み込みしてください'
           : e.message;
-        btn.textContent = `失敗：${msg}（再試一次）`;
+        btn.textContent = `失敗：${msg}（再試行）`;
       } finally {
         btn.disabled = false;
       }

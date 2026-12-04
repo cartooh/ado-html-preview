@@ -35,8 +35,8 @@
 
 /* ---------- Tokens ---------- */
 :root {
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Segoe UI Web (West European)", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Cascadia Code", "Cascadia Mono", "Noto Sans Mono CJK TC", monospace;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Segoe UI Web (West European)", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", "Noto Sans JP", "Noto Sans CJK JP", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Cascadia Code", "Cascadia Mono", "Noto Sans Mono CJK JP", monospace;
 
   --bar-h: 48px;
   --toc-w: 272px;
@@ -1079,7 +1079,7 @@ html[data-theme="dark"] .md-mermaid .edgeLabel rect, html[data-theme="dark"] .md
   position: relative;
 }
 .md-mermaid.is-failed::before {
-  content: "Mermaid 圖表無法渲染：" attr(data-error);
+  content: "Mermaid 図をレンダリングできません：" attr(data-error);
   position: absolute;
   left: 0; right: 0; top: 0;
   padding: 8px 20px;

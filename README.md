@@ -1,6 +1,8 @@
 # Azure DevOps HTML Preview
 
-Chrome 擴充功能：在 Azure DevOps Repos 的檔案頁籤列加上兩顆按鈕，讓你以**啟用 JavaScript** 的方式完整預覽 repo 裡的 HTML 檔案、以**更美觀、支援深淺色**的排版預覽 Markdown 檔案、用 **Chrome 內建的 PDF 檢視器**預覽 PDF 檔案、以**主題化的唯讀表格**預覽 Excel（`.xlsx`）工作簿，並以**高保真版面**預覽 Word（`.docx`）文件與 PowerPoint（`.pptx`）簡報。
+Chrome 擴充功能：在 Azure DevOps Repos 的檔案頁籤列加上兩顆按鈕，讓你以**啟用 JavaScript** 的方式完整預覽 repo 裡的 HTML 檔案、以**更美觀、支援深淺色**的排版預覽 Markdown 檔案、用 **Chrome 內建的 PDF 檢視器**預覽 PDF 檔案、以**主題化的唯讀表格**預覽 Excel（`.xlsx`）工作簿，並以**高保真版面**預覽 Word（`.docx`）文件與 PowerPoint（`.pptx`）簡報，以及用 Chrome 的影片播放器播放 MP4（`.mp4`）影片。
+
+> この fork では UI（ボタン、メッセージ、プレビュー内のツールバー等）を**日本語化**しています。
 
 Azure DevOps 內建的 Preview 會把 HTML 放進被 CSP 限制的 iframe，檔案裡的 `<script>` 全部不會執行，只能看到沒有互動的靜態畫面。這個擴充功能自己透過 Git REST API 抓原始檔，再放進**隔離的 sandbox** 重新渲染，腳本可以跑、頁面不能碰 Azure DevOps 的 cookie 或 session。
 
@@ -8,7 +10,7 @@ Azure DevOps 內建的 Preview 會把 HTML 放進被 CSP 限制的 iframe，檔�
 
 ## 功能
 
-開啟 `.html` / `.htm`、`.md` / `.markdown`、`.pdf`、`.xlsx`、`.docx` 或 `.pptx` 檔案時，**內嵌預覽會自動啟用**（不在 Preview 頁籤時會自動切過去），不必按按鈕。每個檔案（含分支）只自動觸發一次：手動切回 Contents 等頁籤後不會被強行拉回 Preview，切換檔案 / 分支時才會再次自動顯示；網址的 `_a` 指向 History / Blame 等頁籤時不搶走焦點。想重開預覽或換全螢幕時才用這兩顆按鈕：
+開啟 `.html` / `.htm`、`.md` / `.markdown`、`.pdf`、`.xlsx`、`.docx`、`.pptx` 或 `.mp4` 檔案時，**內嵌預覽會自動啟用**（不在 Preview 頁籤時會自動切過去），不必按按鈕。每個檔案（含分支）只自動觸發一次：手動切回 Contents 等頁籤後不會被強行拉回 Preview，切換檔案 / 分支時才會再次自動顯示；網址的 `_a` 指向 History / Blame 等頁籤時不搶走焦點。想重開預覽或換全螢幕時才用這兩顆按鈕：
 
 | 按鈕 | 行為 |
 | --- | --- |
@@ -70,6 +72,16 @@ Azure DevOps 內建的 Preview 會把 HTML 放進被 CSP 限制的 iframe，檔�
 - 安全：PDF 由 PDFium 算繪、不執行 PDF 內嵌的 JavaScript，內容不是 HTML、也碰不到 Azure DevOps 的 cookie 或 session。
   也因此 PDF 的 iframe **不加 sandbox**（實測 sandbox 且無 `allow-same-origin` 會讓內建檢視器載不起來），這是 PDF 專屬的例外。
 
+### MP4 プレビュー
+
+`.mp4` ファイルを開くと、ボタンは **MP4 プレビュー (インライン)** と **MP4 プレビュー (全画面)** になります。ライブラリは使わず、Chrome 標準の `<video>` プレーヤーで再生します。
+
+- **インライン**：PDF と同じ自作の「Preview」タブに `<video>` を置き、Git Items API の https URL（`$format=octetStream`）を直接 `src` に指定してストリーミング再生します（全体のダウンロードを待たずに再生開始）。
+  Azure DevOps の CSP は `media-src http: https:` で `blob:` を許可しないため、PDF のような blob 方式は使えません（実測で、直接指定・iframe 経由ともにブロックされることを確認）。
+  サーバーが Range リクエストに対応していない場合はシークできないため、その旨をプレーヤー上に表示します。
+- **全画面**：拡張機能自身のページ（`video.html`、ADO の CSP の影響を受けない）を新しいウィンドウで開き、ファイル全体を取得して `postMessage` で渡し、blob として再生します。手元にデータがあるので**常にシーク可能**です。`chrome.storage.session` は使いません（10 MB の上限に収まらないため）。
+- 既知の制限：対象は `.mp4` のみ。再生できるコーデックは Chrome の対応範囲（H.264 / AAC、VP9、AV1 など）に依存します。全画面はファイル全体をメモリに読み込んでから再生するため、巨大な動画では開始まで時間がかかります。Git LFS 管理の動画も再生できます（`resolveLfs=true`）。
+
 ### 工作項目附件預覽
 
 在 Boards 的工作項目（Work item）點開 `.html` / `.htm` 或 `.md` / `.markdown` 附件時，Azure DevOps 內建的附件預覽對話框只顯示原始碼；現在對話框會**直接顯示渲染後的內容**：
@@ -89,7 +101,7 @@ Azure DevOps 內建的 Preview 會把 HTML 放進被 CSP 限制的 iframe，檔�
 
 ## 使用方式
 
-1. 在 Azure DevOps 打開任何 `.html` / `.htm`、`.md` / `.markdown`、`.pdf`、`.xlsx`、`.docx` 或 `.pptx` 檔案（網址為 `https://dev.azure.com/{org}/{project}/_git/{repo}?path=/x.html`）。
+1. 在 Azure DevOps 打開任何 `.html` / `.htm`、`.md` / `.markdown`、`.pdf`、`.xlsx`、`.docx`、`.pptx` 或 `.mp4` 檔案（網址為 `https://dev.azure.com/{org}/{project}/_git/{repo}?path=/x.html`）。
 2. 內嵌預覽自動顯示（Markdown 檔是「Markdown 預覽」的排版，PDF 檔是 Chrome 內建的 PDF 檢視器，Excel 是唯讀表格，Word / PowerPoint 是高保真版面）。
 3. 頁籤列右側另有「完整預覽 (內嵌)」與「完整預覽 (全螢幕)」（Markdown 檔則是「Markdown 預覽 (內嵌)」與「Markdown 預覽 (全螢幕)」，PDF 檔則是「PDF 預覽 (內嵌)」與「PDF 預覽 (全螢幕)」，Excel 則是「Excel 預覽 (內嵌)」與「Excel 預覽 (全螢幕)」，Word / PowerPoint 依此類推），可重開預覽或改用全螢幕。
 4. 在 Boards 的工作項目點開 `.html` / `.md` 附件，附件預覽對話框會直接顯示渲染後的內容；標題列的「原始碼」可切回原始碼檢視。

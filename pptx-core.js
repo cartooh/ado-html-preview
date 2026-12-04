@@ -36,7 +36,7 @@
     if (themeBtn) themeBtn.addEventListener('click', function () {
       var dark = rootEl.getAttribute('data-theme') === 'dark';
       rootEl.setAttribute('data-theme', dark ? 'light' : 'dark');
-      themeBtn.setAttribute('aria-label', dark ? '切換為深色' : '切換為淺色');
+      themeBtn.setAttribute('aria-label', dark ? 'ダークモードに切り替え' : 'ライトモードに切り替え');
     });
 
     var status = document.getElementById('xp-status');
@@ -48,18 +48,18 @@
     function fail(e) {
       status.hidden = false;
       status.className = 'xp-error';
-      status.textContent = '渲染失敗：' + (e && e.message ? e.message : e);
+      status.textContent = 'レンダリングに失敗しました：' + (e && e.message ? e.message : e);
     }
 
     // 瀏覽器無法解碼的圖片格式（實測為 TIFF）：原位置畫淺灰虛線框＋置中的說明文字，而不是破圖示。
     // EMF / WMF 不會走到這裡：渲染引擎抽出內嵌的點陣預覽圖交給瀏覽器，沒有預覽時是一張空白圖（載入成功、不觸發 error）。
     // 文字是固定大小的小標籤、等比縮小（img: object-fit scale-down；SVG: meet），不會隨圖片框拉伸變形。
     // error 事件不冒泡，用捕獲階段在 document 上統一處理（渲染引擎兩種都會用：<img> 與 SVG <image>）。
-    var BROKEN_TIP = '此圖片格式（如 TIFF）瀏覽器無法顯示';
+    var BROKEN_TIP = 'この画像形式（TIFF など）はブラウザーで表示できません';
     var LABEL = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
       '<svg xmlns="http://www.w3.org/2000/svg" width="168" height="24" viewBox="0 0 168 24">' +
       '<text x="84" y="16.5" font-family="system-ui,-apple-system,sans-serif" font-size="13" fill="#605e5c" text-anchor="middle">' +
-      '無法顯示的圖片格式</text></svg>');
+      '表示できない画像形式</text></svg>');
     var SVG_NS = 'http://www.w3.org/2000/svg';
     var XLINK_NS = 'http://www.w3.org/1999/xlink';
     document.addEventListener('error', function (ev) {
@@ -110,7 +110,7 @@
     }, true);
 
     var R = window.PptxRenderer;
-    if (!R || !R.PptxViewer) { fail('渲染引擎未載入'); return; }
+    if (!R || !R.PptxViewer) { fail('レンダリングエンジンが読み込まれていません'); return; }
 
     // base64 → pptx 位元組
     var bin = atob(cfg.payload);
@@ -191,16 +191,16 @@
   function buildDocument(o) {
     const libs = o.libs || root.AdoPptxLibs;
     if (!libs || !libs.pptxRenderer) {
-      throw new Error('pptx 渲染引擎（pptx-runtime.js 的 AdoPptxLibs）尚未載入');
+      throw new Error('pptx レンダリングエンジン（pptx-runtime.js の AdoPptxLibs）が読み込まれていません');
     }
     const themeCss = (root.AdoMarkdownTheme && root.AdoMarkdownTheme.css) || '';
-    const title = o.fileName || 'PowerPoint 預覽';
+    const title = o.fileName || 'PowerPoint プレビュー';
     const nonceAttr = o.nonce ? ' nonce="' + esc(o.nonce) + '"' : '';
     const initial = o.theme === 'dark' ? 'dark' : 'light';
     const cfg = { theme: o.theme || 'auto', payload: toBase64(o.arrayBuffer) };
 
     return `<!DOCTYPE html>
-<html lang="zh-Hant" data-theme="${initial}">
+<html lang="ja" data-theme="${initial}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -213,14 +213,14 @@
 <div class="md-app">
   <header class="md-bar">
     <div class="md-bar-title" title="${esc(o.fileName || '')}">${esc(title)}</div>
-    <span class="xp-meta">PowerPoint 簡報 · 高保真預覽（配色依原稿）</span>
-    <button type="button" class="md-iconbtn" data-action="prev" aria-label="上一張" title="上一張（← / PageUp）" disabled>‹</button>
+    <span class="xp-meta">PowerPoint プレゼンテーション · 忠実プレビュー（配色は原稿どおり）</span>
+    <button type="button" class="md-iconbtn" data-action="prev" aria-label="前のスライド" title="前のスライド（← / PageUp）" disabled>‹</button>
     <span id="xp-count" class="xp-count" aria-live="polite"></span>
-    <button type="button" class="md-iconbtn" data-action="next" aria-label="下一張" title="下一張（→ / PageDown）" disabled>›</button>
-    <button type="button" class="md-iconbtn" data-action="theme" aria-label="切換深淺色">◐</button>
+    <button type="button" class="md-iconbtn" data-action="next" aria-label="次のスライド" title="次のスライド（→ / PageDown）" disabled>›</button>
+    <button type="button" class="md-iconbtn" data-action="theme" aria-label="ダーク／ライトの切り替え">◐</button>
   </header>
   <main class="md-main xp-main" id="xp-scroll">
-    <div id="xp-status">正在載入簡報…</div>
+    <div id="xp-status">プレゼンテーションを読み込んでいます…</div>
     <div class="xp-wrap"><div id="xp-stage"></div></div>
   </main>
 </div>
@@ -243,7 +243,7 @@
 .xp-wrap{max-width:1280px;margin:0 auto;padding:24px 24px 4px}
 #xp-stage{counter-reset:xp-slide;color:#000;color-scheme:light}
 #xp-stage>[data-slide-index]{counter-increment:xp-slide;margin-bottom:28px!important}
-#xp-stage>[data-xp-hidden]::after{content:counter(xp-slide) " · 隱藏投影片"!important}
+#xp-stage>[data-xp-hidden]::after{content:counter(xp-slide) " · 非表示スライド"!important}
 #xp-stage>[data-slide-index]::after{content:counter(xp-slide);display:block;text-align:center;padding-top:6px;font-size:12px;line-height:1.4;color:var(--fg-muted,#605e5c);font-variant-numeric:tabular-nums}
 @media (max-width:640px){.xp-meta{display:none}.xp-wrap{padding:12px 12px 4px}}
 @media print{.md-bar,#xp-status{display:none}.xp-main{background:none}#xp-stage>[data-slide-index]{break-inside:avoid}}

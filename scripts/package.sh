@@ -21,6 +21,7 @@ zip -X -r "$OUT" \
   content.js \
   preview.html \
   preview.js \
+  video.html video.js \
   sandbox.html \
   md-core.js md-shell.js md-theme.js \
   xlsx-core.js docx-core.js docx-runtime.js pptx-core.js pptx-runtime.js \
@@ -29,7 +30,7 @@ zip -X -r "$OUT" \
   vendor/pptx-renderer/LICENSE vendor/pptx-renderer/THIRD_PARTY_NOTICES.md \
   vendor/pptx-renderer/mtx-decompressor-MPL-2.0.txt vendor/pptx-renderer/ECMA-text-copyright-notice.txt \
   icons/icon16.png icons/icon32.png icons/icon48.png icons/icon128.png \
-  _locales/en/messages.json _locales/zh_TW/messages.json
+  _locales/en/messages.json _locales/zh_TW/messages.json _locales/ja/messages.json
 
 echo "packaged: $OUT"
 
@@ -40,7 +41,7 @@ echo "packaged: $OUT"
 # 清單先存起來再比對：`unzip | grep -q` 在 pipefail 下會因 grep 提早結束、unzip 收到 SIGPIPE 而隨機誤報缺漏
 ZIP_LIST="$(unzip -Z1 "$OUT")"
 MISSING=""
-for f in $(jq -r '[(.content_scripts[]?.js[]? // empty), (.web_accessible_resources[]?.resources[]? // empty), (.icons[]? // empty), (.background.service_worker? // empty), "_locales/en/messages.json", "_locales/zh_TW/messages.json"] | unique | .[]' manifest.json); do
+for f in $(jq -r '[(.content_scripts[]?.js[]? // empty), (.web_accessible_resources[]?.resources[]? // empty), (.icons[]? // empty), (.background.service_worker? // empty), "_locales/en/messages.json", "_locales/zh_TW/messages.json", "_locales/ja/messages.json"] | unique | .[]' manifest.json); do
   grep -qxF "$f" <<<"$ZIP_LIST" || MISSING="$MISSING $f"
 done
 if [ -n "$MISSING" ]; then

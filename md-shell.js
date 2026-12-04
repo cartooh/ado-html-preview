@@ -22,7 +22,7 @@ var root=document.documentElement;
 function prefersDark(){try{return window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;}catch(e){return false;}}
 var q=null;try{q=new URLSearchParams(location.search).get('theme');}catch(e){}
 var theme=q||cfg.theme;if(theme!=='light'&&theme!=='dark')theme=prefersDark()?'dark':'light';
-function applyTheme(t){theme=t;root.setAttribute('data-theme',t);if(typeof closeLightbox==='function')closeLightbox();var b=document.querySelector('[data-action="theme"]');if(b)b.setAttribute('aria-label',t==='dark'?'切換為淺色':'切換為深色');renderMermaid();}
+function applyTheme(t){theme=t;root.setAttribute('data-theme',t);if(typeof closeLightbox==='function')closeLightbox();var b=document.querySelector('[data-action="theme"]');if(b)b.setAttribute('aria-label',t==='dark'?'ライトモードに切り替え':'ダークモードに切り替え');renderMermaid();}
 document.addEventListener('click',function(e){
   var btn=e.target&&e.target.closest?e.target.closest('[data-action]'):null;if(!btn)return;
   var act=btn.getAttribute('data-action');
@@ -57,7 +57,7 @@ document.addEventListener('click',function(e){
   var btn=e.target&&e.target.closest?e.target.closest('.md-copy'):null;if(!btn)return;
   var code=btn.closest('.md-code');var pre=code&&code.querySelector('pre');if(!pre)return;
   var text=pre.textContent;
-  function done(ok){var msg=ok?(btn.getAttribute('data-done')||'已複製'):'無法複製';btn.setAttribute('aria-label',msg);btn.setAttribute('title',msg);btn.classList.toggle('is-done',ok);setTimeout(function(){var back=btn.getAttribute('data-label')||'複製';btn.setAttribute('aria-label',back);btn.setAttribute('title',back);btn.classList.remove('is-done');},1600);}
+  function done(ok){var msg=ok?(btn.getAttribute('data-done')||'コピーしました'):'コピーできません';btn.setAttribute('aria-label',msg);btn.setAttribute('title',msg);btn.classList.toggle('is-done',ok);setTimeout(function(){var back=btn.getAttribute('data-label')||'コピー';btn.setAttribute('aria-label',back);btn.setAttribute('title',back);btn.classList.remove('is-done');},1600);}
   function fallback(){try{var ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(ta);ta.select();var ok=document.execCommand('copy');ta.remove();done(ok);}catch(err){done(false);}}
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){done(true);},fallback);}else{fallback();}
 });
@@ -95,7 +95,7 @@ function renderMermaid(){
     s.onerror=function(){s.remove();requestFromParent();};
     document.head.appendChild(s);return;
   }
-  if(mermaidState==='failed'){blocks.forEach(function(b){b.classList.add('is-failed');b.setAttribute('data-error','無法載入 mermaid');});return;}
+  if(mermaidState==='failed'){blocks.forEach(function(b){b.classList.add('is-failed');b.setAttribute('data-error','mermaid を読み込めません');});return;}
   var mm=getMermaid();
   if(mermaidState==='ready'&&!mm){mermaidState='failed';renderMermaid();return;}
   if(mermaidState!=='ready')return;
@@ -142,7 +142,7 @@ function setupMermaidTools(b){
   b.__zoom=1;b.__base=null;b.classList.remove('is-zoomed');b.__maxWidth=svg.style.maxWidth||'';
   // 工具列放在 svg 前面、高度 0 且 sticky left:0：圖放大後水平捲動時工具列仍停在可見區的右上角
   var tools=document.createElement('div');tools.className='md-mz-tools';
-  tools.innerHTML='<div class="md-mz-bar" role="toolbar" aria-label="圖表縮放">'+mzBtn('out','縮小')+'<button type="button" class="md-mz-btn md-mz-pct" data-mz="reset" title="重設為 100%">100%</button>'+mzBtn('in','放大')+mzBtn('full','全螢幕檢視')+'</div>';
+  tools.innerHTML='<div class="md-mz-bar" role="toolbar" aria-label="図のズーム">'+mzBtn('out','縮小')+'<button type="button" class="md-mz-btn md-mz-pct" data-mz="reset" title="100% に戻す">100%</button>'+mzBtn('in','拡大')+mzBtn('full','全画面表示')+'</div>';
   b.insertBefore(tools,b.firstChild);
   // 換主題重畫時會再跑一次 setupMermaidTools，wheel 監聽掛在常駐的容器上，只能綁一次
   if(!b.__wheelBound){b.__wheelBound=true;b.addEventListener('wheel',function(e){if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();inlineZoom(b,b.__zoom*(e.deltaY<0?1.1:1/1.1));},{passive:false});}
@@ -167,10 +167,10 @@ function openLightbox(b){
   var svg=b.querySelector(':scope > svg');if(!svg)return;
   closeLightbox();
   var size=svgSize(svg);
-  var lb=document.createElement('div');lb.className='md-lightbox';lb.setAttribute('role','dialog');lb.setAttribute('aria-modal','true');lb.setAttribute('aria-label','Mermaid 圖表全螢幕檢視');lb.tabIndex=-1;
-  lb.innerHTML='<div class="md-mz-bar md-lightbox-tools" role="toolbar" aria-label="圖表縮放">'+mzBtn('out','縮小')+'<button type="button" class="md-mz-btn md-mz-pct" data-lb="reset" title="重設為 100%">100%</button>'+mzBtn('in','放大')+mzBtn('fit','貼齊視窗')+'<span class="md-mz-sep"></span>'+mzBtn('close','關閉（Esc）')+'</div>'
+  var lb=document.createElement('div');lb.className='md-lightbox';lb.setAttribute('role','dialog');lb.setAttribute('aria-modal','true');lb.setAttribute('aria-label','Mermaid 図の全画面表示');lb.tabIndex=-1;
+  lb.innerHTML='<div class="md-mz-bar md-lightbox-tools" role="toolbar" aria-label="図のズーム">'+mzBtn('out','縮小')+'<button type="button" class="md-mz-btn md-mz-pct" data-lb="reset" title="100% に戻す">100%</button>'+mzBtn('in','拡大')+mzBtn('fit','ウィンドウに合わせる')+'<span class="md-mz-sep"></span>'+mzBtn('close','閉じる（Esc）')+'</div>'
     +'<div class="md-lightbox-stage"><div class="md-lightbox-canvas"></div></div>'
-    +'<div class="md-lightbox-hint">滾輪縮放 · 拖曳平移 · 雙擊貼齊 · Esc 關閉</div>';
+    +'<div class="md-lightbox-hint">ホイールでズーム · ドラッグで移動 · ダブルクリックで合わせる · Esc で閉じる</div>';
   var stage=lb.querySelector('.md-lightbox-stage'),canvas=lb.querySelector('.md-lightbox-canvas'),pct=lb.querySelector('.md-mz-pct');
   var clone=svg.cloneNode(true);clone.removeAttribute('width');clone.removeAttribute('height');clone.style.maxWidth='none';clone.style.width=size.w+'px';clone.style.height=size.h+'px';
   canvas.appendChild(clone);
@@ -246,7 +246,7 @@ applyTheme(theme);
 // ===== 自適應版面：依文件結構裝飾標題、清單、表格並加上互動控制（不動到文字內容順序） =====
 function fmtNum(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
 function isCjkChar(ch){var c=ch.charCodeAt(0);return (c>=0x4E00&&c<=0x9FFF)||(c>=0x3040&&c<=0x30FF)||(c>=0xAC00&&c<=0xD7AF);}
-var ICON_WORDS=[['summary',['摘要','結論','重點','總結','summary','overview','tl;dr','結語']],['info',['文件資訊','文件用途','關於','about','metadata']],['todo',['待查','待辦','待確認','缺口','下一步','todo','next step','action','known gap','清單']],['risk',['風險','注意','限制','陷阱','risk','warning','caveat','pitfall']],['tip',['建議','技巧','最佳實務','tip','best practice','recommend']],['perf',['效能','調校','速度','瓶頸','performance','tuning','latency']],['trouble',['疑難','排錯','排解','錯誤','診斷','troubleshoot','debug','faq','問題']],['schedule',['時程','排程','週','路線','計畫','規劃','schedule','timeline','roadmap','plan']],['video',['影片','video','youtube','頻道']],['people',['角色','權限','帳號','組織','role','permission','team']],['security',['資安','安全','security','授權','license']],['deploy',['上線','部署','安裝','環境','deploy','install','setup','rollback']],['test',['測試','驗收','驗證','test','qa']],['tool',['工具','外掛','tool','plugin','utility']],['arch',['架構','流程','設計','整合','architecture','flow','design','integration']],['code',['api','程式','開發','built-in','trigger','sdk','code','語法']],['history',['歷史','版本','生命週期','支援','history','version','lifecycle']],['goal',['背景','目標','範圍','需求','background','goal','scope','requirement']],['refs',['參考','來源','資源','文件','手冊','書','學習','閱讀順序','reference','resource','source','docs','learning']],['appendix',['附錄','附註','附件','appendix','note']]];
+var ICON_WORDS=[['summary',['摘要','結論','重點','總結','summary','overview','tl;dr','結語','要約','概要','まとめ','ポイント']],['info',['文件資訊','文件用途','關於','about','metadata','文書情報','この文書について']],['todo',['待查','待辦','待確認','缺口','下一步','todo','next step','action','known gap','清單','未確認','次のステップ','やること','チェックリスト']],['risk',['風險','注意','限制','陷阱','risk','warning','caveat','pitfall','リスク','制限','落とし穴']],['tip',['建議','技巧','最佳實務','tip','best practice','recommend','推奨','ヒント','ベストプラクティス','コツ']],['perf',['效能','調校','速度','瓶頸','performance','tuning','latency','性能','パフォーマンス','チューニング']],['trouble',['疑難','排錯','排解','錯誤','診斷','troubleshoot','debug','faq','問題','トラブル','障害','エラー']],['schedule',['時程','排程','週','路線','計畫','規劃','schedule','timeline','roadmap','plan','スケジュール','計画','ロードマップ','日程']],['video',['影片','video','youtube','頻道','動画','ビデオ']],['people',['角色','權限','帳號','組織','role','permission','team','役割','権限','アカウント','体制']],['security',['資安','安全','security','授權','license','セキュリティ','ライセンス']],['deploy',['上線','部署','安裝','環境','deploy','install','setup','rollback','デプロイ','インストール','環境構築','リリース']],['test',['測試','驗收','驗證','test','qa','テスト','検証','受け入れ']],['tool',['工具','外掛','tool','plugin','utility','ツール','プラグイン']],['arch',['架構','流程','設計','整合','architecture','flow','design','integration','アーキテクチャ','構成','フロー','設計','連携']],['code',['api','程式','開發','built-in','trigger','sdk','code','語法','コード','開発','構文']],['history',['歷史','版本','生命週期','支援','history','version','lifecycle','履歴','バージョン','ライフサイクル']],['goal',['背景','目標','範圍','需求','background','goal','scope','requirement','背景','目的','範囲','要件']],['refs',['參考','來源','資源','文件','手冊','書','學習','閱讀順序','reference','resource','source','docs','learning','参考','参照','リソース','資料','ドキュメント']],['appendix',['附錄','附註','附件','appendix','note','付録','補足','添付']]];
 var ICON_EMOJI={'summary':'📌','info':'📄','todo':'☑️','risk':'⚠️','tip':'💡','perf':'⚡','trouble':'🩺','schedule':'🗓️','video':'🎬','people':'👥','security':'🔒','deploy':'🚀','test':'🧪','tool':'🧰','arch':'🧭','code':'🧩','history':'🕰️','goal':'🎯','refs':'📚','appendix':'📎'};
 function iconFor(text){var lower=text.toLowerCase();for(var i=0;i<ICON_WORDS.length;i++){for(var j=0;j<ICON_WORDS[i][1].length;j++){if(lower.indexOf(ICON_WORDS[i][1][j])!==-1)return ICON_WORDS[i][0];}}return null;}
 function firstTextNode(el){var w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,null);var n;while((n=w.nextNode())){if(n.parentElement&&n.parentElement.closest&&n.parentElement.closest('.md-anchor'))continue;if(n.data.trim())return n;}return null;}
@@ -302,7 +302,7 @@ function addReadingTime(art){
   for(var i=0;i<src.length;i++){if(isCjkChar(src.charAt(i)))cjk++;}
   var minutes=Math.max(1,Math.round(cjk>src.length*0.15?cjk/500:src.length/1400));
   var meta=document.createElement('div');meta.className='md-doc-meta';
-  meta.textContent='⏱ 約 '+minutes+' 分鐘閱讀 · '+fmtNum(src.length)+' 字';
+  meta.textContent='⏱ 約 '+minutes+' 分で読めます · '+fmtNum(src.length)+' 文字';
   var h1=art.querySelector('h1');
   if(h1&&h1.nextSibling)h1.parentNode.insertBefore(meta,h1.nextSibling);
   else art.insertBefore(meta,art.firstChild);
@@ -400,8 +400,8 @@ function setupTable(art,wrap){
     var input=null,count=null,hint=null,reset=null;
     if(wrap.classList.contains('is-filterable')){
       input=document.createElement('input');input.type='search';input.className='md-table-filter';
-      input.placeholder='篩選表格內容…';input.setAttribute('aria-label','篩選表格內容… — '+label);
-      count=document.createElement('span');count.className='md-table-count';count.textContent='共 '+rows.length+' 列';
+      input.placeholder='表の内容を絞り込み…';input.setAttribute('aria-label','表の内容を絞り込み… — '+label);
+      count=document.createElement('span');count.className='md-table-count';count.textContent='全 '+rows.length+' 行';
       tools.appendChild(input);tools.appendChild(count);
       input.addEventListener('input',function(){
         var q=input.value.trim().toLowerCase();var shown=0;
@@ -409,7 +409,7 @@ function setupTable(art,wrap){
           var hit=!q||(r.textContent||'').toLowerCase().indexOf(q)!==-1;
           r.hidden=!hit;if(hit)shown++;
         });
-        count.textContent=shown===rows.length?'共 '+rows.length+' 列':'顯示 '+shown+' / '+rows.length+' 列';
+        count.textContent=shown===rows.length?'全 '+rows.length+' 行':shown+' / '+rows.length+' 行を表示';
       });
     }
     function freeze(){if(wrap.classList.contains('is-resized'))return;
@@ -422,8 +422,8 @@ function setupTable(art,wrap){
       cells.slice(0,-1).forEach(function(th,i){
         var grip=document.createElement('span');grip.className='md-col-resize';grip.tabIndex=0;
         grip.setAttribute('role','separator');grip.setAttribute('aria-orientation','vertical');
-        grip.setAttribute('aria-label','拖曳調整欄寬（雙擊還原） — '+(headers[i]||i+1));
-        grip.title='拖曳調整欄寬（雙擊還原）';
+        grip.setAttribute('aria-label','ドラッグで列幅を調整（ダブルクリックで元に戻す） — '+(headers[i]||i+1));
+        grip.title='ドラッグで列幅を調整（ダブルクリックで元に戻す）';
         th.appendChild(grip);
         grip.addEventListener('click',function(e){e.stopPropagation();});
         grip.addEventListener('pointerdown',function(e){
@@ -465,7 +465,7 @@ function setupTable(art,wrap){
       var to=Math.min(head.cells.length-1,Math.max(0,from+step));
       if(to===from)return;
       placeColumn(th,to);
-      announce('已將 '+headers[to]+' 欄移至第 '+(to+1)+' 欄');
+      announce(headers[to]+' 列を '+(to+1)+' 列目に移動しました');
     }
     function bindColumnDrag(th){
       th.addEventListener('pointerdown',function(e){
@@ -491,7 +491,7 @@ function setupTable(art,wrap){
           draggedCol=true;
           setTimeout(function(){draggedCol=false;},0);
           placeColumn(th,to);
-          announce('已將 '+headers[colIndexOf(th)]+' 欄移至第 '+(colIndexOf(th)+1)+' 欄');
+          announce(headers[colIndexOf(th)]+' 列を '+(colIndexOf(th)+1)+' 列目に移動しました');
         }
         document.addEventListener('pointermove',move);
         document.addEventListener('pointerup',up);
@@ -509,7 +509,7 @@ function setupTable(art,wrap){
     if(wrap.classList.contains('is-sortable')){
       cells.forEach(function(th){
         if(th.querySelector('a,button,input'))return;
-        var btn=document.createElement('button');btn.type='button';btn.className='md-th-sort';btn.title='排序 · 拖曳以搬移欄位（Alt+←/→）';
+        var btn=document.createElement('button');btn.type='button';btn.className='md-th-sort';btn.title='並べ替え · ドラッグで列を移動（Alt+←/→）';
         while(th.firstChild)btn.appendChild(th.firstChild);
         th.appendChild(btn);
         btn.addEventListener('click',function(){
@@ -521,7 +521,7 @@ function setupTable(art,wrap){
           if(dir>0)th.setAttribute('aria-sort','ascending');
           else if(dir<0)th.setAttribute('aria-sort','descending');
           sortBy(col,dir);
-          announce(dir>0?'已依 '+headers[col]+' 遞增排序':(dir<0?'已依 '+headers[col]+' 遞減排序':'已還原原始順序'));
+          announce(dir>0?headers[col]+' で昇順に並べ替えました':(dir<0?headers[col]+' で降順に並べ替えました':'元の順序に戻しました'));
         });
         btn.addEventListener('keydown',function(e){
           var step=((e.altKey||e.ctrlKey)&&e.key==='ArrowRight')?1:(((e.altKey||e.ctrlKey)&&e.key==='ArrowLeft')?-1:0);
@@ -539,7 +539,7 @@ function setupTable(art,wrap){
         order.sort(function(a,b){
           var x=keys[a],y=keys[b];
           if(!x||!y)return x?-1:(y?1:a-b);
-          var c=numeric?parseFloat(x.replace(/[^\d.\-]/g,''))-parseFloat(y.replace(/[^\d.\-]/g,'')):x.localeCompare(y,'zh-Hant');
+          var c=numeric?parseFloat(x.replace(/[^\d.\-]/g,''))-parseFloat(y.replace(/[^\d.\-]/g,'')):x.localeCompare(y,'ja');
           return (c||a-b)*(dir===1?1:-1);
         });
       }
@@ -549,13 +549,13 @@ function setupTable(art,wrap){
     }
     if(wrap.classList.contains('is-sortable')||wrap.classList.contains('is-resizable')||reorderable){
       reset=document.createElement('button');reset.type='button';reset.className='md-table-reset';
-      reset.textContent='還原順序與欄寬';reset.title='還原順序與欄寬';
+      reset.textContent='順序と列幅を元に戻す';reset.title='順序と列幅を元に戻す';
       tools.appendChild(reset);
       reset.addEventListener('click',function(){
         if(wrap.classList.contains('is-sortable')){sortBy(0,0);cells.forEach(function(h){h.removeAttribute('aria-sort');});}
         if(reorderable)resetColumns();
         if(wrap.classList.contains('is-resizable'))resetWidths();
-        announce('已還原原始順序與欄寬');
+        announce('元の順序と列幅に戻しました');
       });
     }
     // 捲動提示與可鍵盤捲動的區域（只有寬表的卡片會自己水平捲動）
@@ -563,9 +563,9 @@ function setupTable(art,wrap){
       if(!wrap.classList.contains('is-wide'))return;
       var sx=wrap.scrollWidth>wrap.clientWidth+1;
       if(sx){
-        wrap.setAttribute('tabindex','0');wrap.setAttribute('role','region');wrap.setAttribute('aria-label',label||'表格');
+        wrap.setAttribute('tabindex','0');wrap.setAttribute('role','region');wrap.setAttribute('aria-label',label||'表');
       }else{wrap.removeAttribute('tabindex');wrap.removeAttribute('role');wrap.removeAttribute('aria-label');}
-      if(sx&&!hint){hint=document.createElement('span');hint.className='md-scroll-hint';hint.textContent='← 可左右捲動 →';tools.appendChild(hint);}
+      if(sx&&!hint){hint=document.createElement('span');hint.className='md-scroll-hint';hint.textContent='← 左右にスクロールできます →';tools.appendChild(hint);}
       if(hint)hint.hidden=!sx;
     }
     update();
@@ -597,13 +597,13 @@ enhanceDocument();
    */
   function buildDocument(o) {
     const css = o.css != null ? o.css : (root.AdoMarkdownTheme && root.AdoMarkdownTheme.css) || '';
-    const title = o.title || o.fileName || 'Markdown 預覽';
+    const title = o.title || o.fileName || 'Markdown プレビュー';
     const toc = root.AdoMarkdown.tocHtml(o.toc || [], 'md-toc-list');
     const nonceAttr = o.nonce ? ` nonce="${esc(o.nonce)}"` : '';
     const cfg = { theme: o.theme || 'auto', nonce: o.nonce || '', mermaidSrc: o.mermaidSrc || '', mermaidFallback: !!o.mermaidFallback };
     const initial = o.theme === 'dark' ? 'dark' : 'light';
     return `<!DOCTYPE html>
-<html lang="zh-Hant" data-theme="${initial}" data-toc="${toc ? 'open' : 'none'}">
+<html lang="ja" data-theme="${initial}" data-toc="${toc ? 'open' : 'none'}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -614,12 +614,12 @@ enhanceDocument();
 <body>
 <div class="md-app">
   <header class="md-bar">
-    <button type="button" class="md-iconbtn" data-action="toc" aria-label="切換目錄" aria-expanded="${toc ? 'true' : 'false'}"${toc ? '' : ' hidden'}>${ICON_TOC}</button>
+    <button type="button" class="md-iconbtn" data-action="toc" aria-label="目次の表示切り替え" aria-expanded="${toc ? 'true' : 'false'}"${toc ? '' : ' hidden'}>${ICON_TOC}</button>
     <div class="md-bar-title" title="${esc(o.fileName || '')}">${esc(o.fileName || title)}</div>
-    <button type="button" class="md-iconbtn" data-action="theme" aria-label="切換深淺色">${ICON_THEME}</button>
+    <button type="button" class="md-iconbtn" data-action="theme" aria-label="ダーク／ライトの切り替え">${ICON_THEME}</button>
   </header>
   <div class="md-layout">
-    ${toc ? `<nav class="md-toc" aria-label="目錄"><div class="md-toc-title">目錄</div>${toc}</nav>` : ''}
+    ${toc ? `<nav class="md-toc" aria-label="目次"><div class="md-toc-title">目次</div>${toc}</nav>` : ''}
     <main class="md-main"><article class="md-content">${o.html}</article></main>
   </div>
 </div>

@@ -46,7 +46,7 @@
   // ---------------------------------------------------------------------------
   function parse(arrayBuffer) {
     const XLSX = root.XLSX;
-    if (!XLSX) throw new Error('SheetJS（vendor/xlsx.full.min.js）尚未載入');
+    if (!XLSX) throw new Error('SheetJS（vendor/xlsx.full.min.js）が読み込まれていません');
     const wb = XLSX.read(arrayBuffer, { type: 'array', cellStyles: true, cellNF: true, cellText: true, cellDates: false });
     const theme = themePalette(wb);
     const extras = rawSheetExtras(XLSX, arrayBuffer);
@@ -420,7 +420,7 @@
   // ---------------------------------------------------------------------------
   function sheetHtml(sh) {
     if (!sh.rows || !sh.cols) {
-      return '<div class="xs-empty">這個工作表沒有資料</div>';
+      return '<div class="xs-empty">このワークシートにはデータがありません</div>';
     }
     // 凍結窗格以「工作表座標」記錄（topLeftCell B2 → 1 列 1 欄），可見範圍從 r0 / c0 開始時要換算成可見區的列 / 欄數
     const fr = Math.max(0, Math.min((sh.freeze.rows || 0) - (sh.r0 || 0), sh.rows));
@@ -487,7 +487,7 @@
     if (themeBtn) themeBtn.addEventListener('click', function () {
       var dark = rootEl.getAttribute('data-theme') === 'dark';
       rootEl.setAttribute('data-theme', dark ? 'light' : 'dark');
-      themeBtn.setAttribute('aria-label', dark ? '切換為深色' : '切換為淺色');
+      themeBtn.setAttribute('aria-label', dark ? 'ダークモードに切り替え' : 'ライトモードに切り替え');
     });
     // 凍結列 / 欄的 sticky 位移校正：寬文字或自動換行會讓實際欄寬 / 列高大於靜態估算值，
     // 依標頭渲染出的實際尺寸重算累計座標，確保凍結區與鄰欄 / 鄰列零縫隙、零重疊
@@ -569,23 +569,23 @@
   function buildDocument(o) {
     const model = parse(o.arrayBuffer);
     const themeCss = (root.AdoMarkdownTheme && root.AdoMarkdownTheme.css) || '';
-    const title = o.fileName || 'Excel 預覽';
+    const title = o.fileName || 'Excel プレビュー';
     const nonceAttr = o.nonce ? ' nonce="' + esc(o.nonce) + '"' : '';
     const initial = o.theme === 'dark' ? 'dark' : 'light';
     const totalCells = model.sheets.reduce((n, s) => n + s.totalRows * s.totalCols, 0);
-    const meta = model.sheets.length + ' 個工作表 · ' + totalCells.toLocaleString('en-US') + ' 個儲存格';
+    const meta = model.sheets.length + ' 個のワークシート · ' + totalCells.toLocaleString('en-US') + ' 個のセル';
 
     const tabs = model.sheets.map((s, i) =>
       '<button type="button" class="xs-tab" role="tab" id="xs-tab-' + i + '" aria-controls="xs-sheet-' + i + '" aria-selected="' + (i === 0) + '" tabindex="' + (i === 0 ? 0 : -1) + '">' + esc(s.name) + '</button>').join('');
     const bodies = model.sheets.map((s, i) => {
       const notice = s.truncated
-        ? '<div class="xs-notice">表格過大：僅顯示前 ' + s.rows.toLocaleString('en-US') + ' 列 × ' + s.cols.toLocaleString('en-US') + ' 欄（共 ' + s.totalRows.toLocaleString('en-US') + ' 列 × ' + s.totalCols.toLocaleString('en-US') + ' 欄）</div>'
+        ? '<div class="xs-notice">表が大きすぎるため、先頭の ' + s.rows.toLocaleString('en-US') + ' 行 × ' + s.cols.toLocaleString('en-US') + ' 列のみ表示しています（全体 ' + s.totalRows.toLocaleString('en-US') + ' 行 × ' + s.totalCols.toLocaleString('en-US') + ' 列）</div>'
         : '';
       return '<section class="xs-sheet" id="xs-sheet-' + i + '" role="tabpanel" aria-labelledby="xs-tab-' + i + '"' + (i === 0 ? '' : ' hidden') + '>' + notice + '<div class="xs-scroll">' + sheetHtml(s) + '</div></section>';
     }).join('');
 
     return `<!DOCTYPE html>
-<html lang="zh-Hant" data-theme="${initial}">
+<html lang="ja" data-theme="${initial}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -600,9 +600,9 @@
   <header class="md-bar">
     <div class="md-bar-title" title="${esc(o.fileName || '')}">${esc(title)}</div>
     <span class="xs-meta">${esc(meta)}</span>
-    <button type="button" class="md-iconbtn" data-action="theme" aria-label="切換深淺色">◐</button>
+    <button type="button" class="md-iconbtn" data-action="theme" aria-label="ダーク／ライトの切り替え">◐</button>
   </header>
-  ${model.sheets.length > 1 ? `<nav class="xs-tabs" role="tablist" aria-label="工作表">${tabs}</nav>` : ''}
+  ${model.sheets.length > 1 ? `<nav class="xs-tabs" role="tablist" aria-label="ワークシート">${tabs}</nav>` : ''}
   <main class="md-main"><div class="xs-sheets">${bodies}</div></main>
 </div>
 <script${nonceAttr}>(${runtime.toString()})(${jsonForScript({ theme: o.theme || 'auto' })});</script>

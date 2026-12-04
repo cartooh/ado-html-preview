@@ -181,7 +181,7 @@ console.log('== 無法解碼的圖片：佔位框（bootstrap 以假 DOM 執行�
   let ran = false;
   try { vm.runInNewContext(boot, { document, window: {}, encodeURIComponent }); ran = true; } catch (e) { console.error('    ' + e.message); }
   assert(ran && typeof onError === 'function', 'bootstrap 在 document 上以捕獲階段掛 error 處理器');
-  assert(/渲染引擎未載入/.test(status.textContent || ''), '渲染引擎缺席時顯示錯誤訊息');
+  assert(/レンダリングエンジンが読み込まれていません/.test(status.textContent || ''), '渲染引擎缺席時顯示錯誤訊息');
 
   // 1. 已離開 DOM 的 SVG <image>（清單重建 / lazy 卸載）：不得拋例外（先前 el.parentNode.insertBefore 會 TypeError）
   const orphan = mkEl('image', { x: '0', y: '0', width: '400', height: '300' });

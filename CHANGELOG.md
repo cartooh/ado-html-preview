@@ -3,6 +3,15 @@
 「Azure DevOps HTML Preview」所有版本的變更紀錄，格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)。
 每個版本的完整說明（含運作方式與已知限制）見 [`release-notes/`](release-notes/) 內的對應檔案，發布包見 [GitHub Releases](https://github.com/doggy8088/ado-html-preview/releases)。
 
+## [0.4.5] – 2026-12-04 — 日本語化と MP4 プレビュー
+
+> 完整說明：[release-notes/v0.4.5.md](release-notes/v0.4.5.md)
+
+### 新機能
+
+- **MP4 プレビュー**：`.mp4` ファイルに「MP4 プレビュー (インライン)」「MP4 プレビュー (全画面)」ボタンを追加。インラインはストリーミング再生、全画面は拡張機能のページでファイル全体を読み込んで再生（常にシーク可能）。
+- **日本語化**：ボタン、エラーメッセージ、Markdown / Excel / Word / PowerPoint プレビュー内のツールバーや読み上げラベルを日本語に。`_locales/ja` を追加し、日本語の見出しキーワードにもアイコンが付くように。
+
 ## [0.4.3] – 2026-11-20 — 修正 Markdown 屬性卡的行內程式碼
 
 > 完整說明：[release-notes/v0.4.3.md](release-notes/v0.4.3.md)

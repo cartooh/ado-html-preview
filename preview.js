@@ -7,13 +7,13 @@
 (async () => {
   const msg = document.getElementById('msg');
   const id = location.hash.slice(1);
-  if (!id) { msg.textContent = '缺少預覽資料。'; return; }
+  if (!id) { msg.textContent = 'プレビューデータがありません。'; return; }
 
   const data = (await chrome.storage.session.get(id))[id];
-  if (!data) { msg.textContent = '預覽資料已失效，請回 Azure DevOps 重新點選「完整預覽 (全螢幕)」。'; return; }
+  if (!data) { msg.textContent = 'プレビューデータの有効期限が切れました。Azure DevOps に戻り、もう一度「全画面」プレビューボタンをクリックしてください。'; return; }
   chrome.storage.session.remove(id);
 
-  document.title = data.title || 'HTML 預覽';
+  document.title = data.title || 'HTML プレビュー';
 
   // 換頁堆疊：第 k 頁的完整內容與檔案資訊。上一頁重新載入 sandbox.html?nav=k 時由這裡取回內容。
   const pages = [{ html: data.html, info: data.info }];
@@ -24,7 +24,7 @@
   const backButton = (nav) => `<script>(function(){
 var b=document.createElement('button');
 b.type='button';
-b.title='上一頁（回到上一份文件）';
+b.title='戻る（前の文書に戻ります）';
 b.textContent='←';
 b.setAttribute('style','position:fixed;top:10px;left:10px;z-index:2147483647;width:30px;height:30px;padding:0;border-radius:50%;border:1px solid rgba(0,0,0,.2);background:rgba(255,255,255,.85);color:#333;font:16px/1 system-ui,sans-serif;cursor:pointer;opacity:.45;box-shadow:0 1px 4px rgba(0,0,0,.2)');
 b.addEventListener('mouseenter',function(){b.style.opacity='1';});
@@ -34,7 +34,7 @@ document.body.appendChild(b);
 })();<\/script>`;
   const errorPage = (path, message, nav) =>
     '<!DOCTYPE html><html><body style="font:14px/1.8 system-ui,sans-serif;color:#444;padding:24px">' +
-    `<h3 style="margin:0 0 8px;font-size:16px">無法載入 ${esc(path)}</h3><p style="margin:0">${esc(message)}</p>` +
+    `<h3 style="margin:0 0 8px;font-size:16px">${esc(path)} を読み込めません</h3><p style="margin:0">${esc(message)}</p>` +
     (nav > 0 ? backButton(nav) : '') + '</body></html>';
   // 就地換頁的世代編號：先點 A（很慢）再點 B（很快）時，A 晚完成不能蓋掉 B；按「← 上一頁」也取號以取消進行中的換頁
   let navGen = 0;
@@ -59,7 +59,7 @@ document.body.appendChild(b);
       const info = (pages[d.from] || pages[0]).info;
       const reply = (r) => frame.contentWindow?.postMessage(
         r?.ok ? { type: 'ado-asset-response', ref, value: r.value } : { type: 'ado-asset-response', ref, error: r?.error || 'unknown' }, '*');
-      if (data.tabId == null || !info) { reply({ ok: false, error: '缺少來源分頁資訊' }); return; }
+      if (data.tabId == null || !info) { reply({ ok: false, error: '元のタブの情報がありません' }); return; }
       chrome.runtime.sendMessage({ type: 'fetch-asset', tabId: data.tabId, info, ref }).then(reply,
         (e) => reply({ ok: false, error: String(e?.message || e) }));
     } else if (d.type === 'ado-nav-request' && typeof d.path === 'string') {

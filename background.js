@@ -21,16 +21,16 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   // 轉給開啟視窗的那個 ADO 分頁（content script）代為抓回 data: URL
   if (msg?.type === 'fetch-asset') {
     chrome.tabs.sendMessage(msg.tabId, { type: 'fetch-asset', ref: msg.ref, info: msg.info }).then(
-      (reply) => sendResponse(reply || { ok: false, error: '來源分頁沒有回應' }),
-      () => sendResponse({ ok: false, error: '來源的 Azure DevOps 分頁已關閉或重新整理，無法載入圖片' }),
+      (reply) => sendResponse(reply || { ok: false, error: '元のタブが応答しません' }),
+      () => sendResponse({ ok: false, error: '元の Azure DevOps タブが閉じられたか再読み込みされたため、画像を読み込めません' }),
     );
     return true; // 非同步回覆
   }
   // 全螢幕視窗裡就地換頁：同樣轉給來源分頁，由它抓檔、內嵌資源、Markdown 排版後回傳整份預覽文件
   if (msg?.type === 'build-preview-doc') {
     chrome.tabs.sendMessage(msg.tabId, { type: 'build-preview-doc', info: msg.info, nav: msg.nav, hash: msg.hash }).then(
-      (reply) => sendResponse(reply || { ok: false, error: '來源分頁沒有回應' }),
-      () => sendResponse({ ok: false, error: '來源的 Azure DevOps 分頁已關閉或重新整理，無法換頁' }),
+      (reply) => sendResponse(reply || { ok: false, error: '元のタブが応答しません' }),
+      () => sendResponse({ ok: false, error: '元の Azure DevOps タブが閉じられたか再読み込みされたため、ページを切り替えられません' }),
     );
     return true; // 非同步回覆
   }

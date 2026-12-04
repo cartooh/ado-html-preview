@@ -1,0 +1,10 @@
+{
+  "appName": {
+    "message": "Azure DevOps HTML Preview",
+    "description": "Chrome と Web ストアに表示される拡張機能名。"
+  },
+  "appDesc": {
+    "message": "Azure DevOps Repos のファイルをブラウザーで直接プレビュー：HTML は JavaScript 付きで実行、MP4 動画も再生。インラインでも全画面でも。",
+    "description": "短い説明（最大 132 文字）。"
+  }
+}

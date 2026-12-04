@@ -36,7 +36,7 @@
     if (themeBtn) themeBtn.addEventListener('click', function () {
       var dark = rootEl.getAttribute('data-theme') === 'dark';
       rootEl.setAttribute('data-theme', dark ? 'light' : 'dark');
-      themeBtn.setAttribute('aria-label', dark ? '切換為深色' : '切換為淺色');
+      themeBtn.setAttribute('aria-label', dark ? 'ダークモードに切り替え' : 'ライトモードに切り替え');
     });
     // base64 → docx 位元組
     var bin = atob(cfg.payload);
@@ -55,7 +55,7 @@
       status.hidden = true;
     }).catch(function (e) {
       status.className = 'xd-error';
-      status.textContent = '渲染失敗：' + (e && e.message ? e.message : e);
+      status.textContent = 'レンダリングに失敗しました：' + (e && e.message ? e.message : e);
     });
   }
 
@@ -71,16 +71,16 @@
   function buildDocument(o) {
     const libs = o.libs || root.AdoDocxLibs;
     if (!libs || !libs.jszip || !libs.docxPreview) {
-      throw new Error('docx 渲染引擎（docx-runtime.js 的 AdoDocxLibs）尚未載入');
+      throw new Error('docx レンダリングエンジン（docx-runtime.js の AdoDocxLibs）が読み込まれていません');
     }
     const themeCss = (root.AdoMarkdownTheme && root.AdoMarkdownTheme.css) || '';
-    const title = o.fileName || 'Word 預覽';
+    const title = o.fileName || 'Word プレビュー';
     const nonceAttr = o.nonce ? ' nonce="' + esc(o.nonce) + '"' : '';
     const initial = o.theme === 'dark' ? 'dark' : 'light';
     const cfg = { theme: o.theme || 'auto', payload: toBase64(o.arrayBuffer) };
 
     return `<!DOCTYPE html>
-<html lang="zh-Hant" data-theme="${initial}">
+<html lang="ja" data-theme="${initial}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -93,11 +93,11 @@
 <div class="md-app">
   <header class="md-bar">
     <div class="md-bar-title" title="${esc(o.fileName || '')}">${esc(title)}</div>
-    <span class="xd-meta">Word 文件 · 高保真預覽（配色依原稿）</span>
-    <button type="button" class="md-iconbtn" data-action="theme" aria-label="切換深淺色">◐</button>
+    <span class="xd-meta">Word 文書 · 忠実プレビュー（配色は原稿どおり）</span>
+    <button type="button" class="md-iconbtn" data-action="theme" aria-label="ダーク／ライトの切り替え">◐</button>
   </header>
   <main class="md-main">
-    <div id="xd-status">正在渲染文件…</div>
+    <div id="xd-status">文書をレンダリングしています…</div>
     <div id="xd-styles"></div>
     <div id="xd-stage"></div>
   </main>

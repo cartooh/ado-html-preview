@@ -12,7 +12,10 @@ Excel 檔（.xlsx）是「Excel 預覽 (內嵌)」與「Excel 預覽 (全螢幕)
 Word 檔（.docx）是「Word 預覽 (內嵌)」與「Word 預覽 (全螢幕)」，
 以 `docx-core.js`（AdoDocx）產出「自帶渲染器」的高保真預覽文件（docx-preview 在 sandbox 文件內執行）；
 PowerPoint 檔（.pptx）是「PowerPoint 預覽 (內嵌)」與「PowerPoint 預覽 (全螢幕)」，
-以 `pptx-core.js`（AdoPptx）產出同樣「自帶渲染器」的投影片預覽（@aiden0z/pptx-renderer 在 sandbox 文件內執行）。
+以 `pptx-core.js`（AdoPptx）產出同樣「自帶渲染器」的投影片預覽（@aiden0z/pptx-renderer 在 sandbox 文件內執行）；
+MP4 影片（.mp4）是「MP4 プレビュー (インライン)」與「MP4 プレビュー (全画面)」，以 Chrome 原生 `<video>` 播放（見下方 MP4 段落）。
+**UI 文字已日本語化**（本 fork）：按鈕、錯誤訊息、預覽文件內的工具列 / aria-label 等使用者看得到的字串一律用日文；程式註解維持原本的繁體中文。
+新增 UI 字串時請寫日文；`_locales/ja` 是商店名稱 / 描述的日文版。
 另外，Boards 工作項目的附件預覽對話框遇到 HTML / Markdown 附件時，直接在對話框內顯示渲染後的內容（不是按鈕，自動套用）。
 
 ## 版本號規則
@@ -45,9 +48,10 @@ PowerPoint 檔（.pptx）是「PowerPoint 預覽 (內嵌)」與「PowerPoint 預
 | `md-theme.js` | 預覽主題 CSS（`AdoMarkdownTheme.css`），用 CSS 變數定義 light / dark 兩套 token |
 | `vendor/` | 第三方函式庫（marked、DOMPurify、highlight.js common build、SheetJS Community、mermaid、docx-preview 與 JSZip、`pptx-renderer/`）；前四者以 content script 載入，mermaid 列在 `web_accessible_resources`、只在文件含圖時才載入；docx-preview / JSZip / pptx-renderer **不載入到頁面**——以原始碼字串打包進 `docx-runtime.js` / `pptx-runtime.js`、只在 sandbox 預覽文件內執行。`pptx-renderer/` 保留上游原檔與授權檔（Apache-2.0、內含 MPL-2.0 的 mtx-decompressor），授權檔會隨商店 zip 打包 |
 | `background.js` | Service worker：把 HTML 暫存到 `chrome.storage.session`，再用 `chrome.windows.create` 開新視窗 |
+| `video.html` / `video.js` | MP4 全螢幕用的擴充功能頁（列在 `web_accessible_resources`）：接收 content script 以 postMessage 轉移的 ArrayBuffer，包成 `video/mp4` blob 播放；只接受 `https://dev.azure.com` 送來的資料 |
 | `preview.html` / `preview.js` | 新視窗的外層頁面（一般 extension CSP），負責取出 HTML 並交給內層 sandbox；也負責就地換頁的頁次堆疊（`pages[k]`）與訊息中繼 |
 | `sandbox.html` | 列在 manifest `sandbox` 清單的頁面（origin 為 null），收到 `render` 訊息後整頁 `document.write`；就地換頁時外層把 iframe 導來 `sandbox.html?nav=N`，這一頁以 `ready(nav)` 取回該頁內容 |
-| `_locales/` | i18n 訊息（en 為 default_locale、zh_TW），manifest 的 name / description 以 `__MSG_appName__` / `__MSG_appDesc__` 引用 |
+| `_locales/` | i18n 訊息（en 為 default_locale、zh_TW、ja），manifest 的 name / description 以 `__MSG_appName__` / `__MSG_appDesc__` 引用 |
 | `icons/` | 擴充功能圖示（16/32/48/128 與 1024 母檔），由 AI 生成；userscript 的圖示是同一張，放在 TampermonkeyUserscripts 的 `images/AzureDevOpsHtmlPreview.png` |
 | `store-assets/` | Chrome Web Store 宣傳圖（440×280、1400×560）與截圖 |
 | `docs/` | `PUBLISHING.md` 上架步驟、`STORE_LISTING.md` 商店文案、`PRIVACY_POLICY.md` 隱私權政策 |
@@ -130,6 +134,12 @@ PowerPoint 檔（.pptx）是「PowerPoint 預覽 (內嵌)」與「PowerPoint 預
   EMF / WMF 由引擎抽內嵌點陣預覽，沒有預覽時是「載入成功的空白圖」、不觸發 error，佔位框蓋不到。
   ego-lite 的 CDP 不開放載入擴充功能：渲染層用 node 產出的預覽文件（`.pptx-test/`）以 file:// 實測，
   內嵌路徑則在真的 ADO 分頁以 `page.evaluate` 注入 pptx-runtime / md-theme / pptx-core、照 `renderDocInline` 建 blob iframe 驗證 CSP。
+- MP4（.mp4）預覽：dev.azure.com 的 CSP 是 `media-src http: https:`（**沒有 blob: / data:**），所以 PDF 的 blob 方式不能用——
+  `<video src="blob:…">` 與「iframe 導去 video/mp4 的 blob:」都會被擋（v0.4.5 以同樣 CSP 的本機伺服器 + Chromium 實測）。
+  內嵌：自製 Preview 頁籤裡放一個包著 `<video>` 的 div（帶 `FRAME_ATTR`，不是 iframe），`src` 直接指向 Items API 的 https 網址
+  （`$format=octetStream`，同源、自動帶 cookie、串流播放）；伺服器不支援 Range 時 `seekable` 只有 0，播放器上方會提示改用全螢幕。
+  切到其他頁籤時 `syncDocView` 會暫停影片。全螢幕：在使用者手勢的同步階段 `window.open(video.html)`，等 `ado-video-ready` 與檔案下載都完成後
+  以 postMessage（transfer）把 ArrayBuffer 交過去；不走 `chrome.storage.session`（10 MB 配額）。Tampermonkey 版尚未同步 MP4。
 - 內嵌 iframe 載的是我們建立的 **blob: 文件**（不是 srcdoc）：就地換頁靠「iframe 導覽不同 blob: URL」建立歷史紀錄，
   瀏覽器上一頁 / 前進才會逐頁可用（實測反覆重設 srcdoc 不會留下可用的歷史，上一頁只會重讀目前內容）。
   blob 文件繼承 dev.azure.com 的 CSP（實測其 `frame-src` / `child-src` 允許 `blob:`，但擋 `chrome-extension:`），
